@@ -1,65 +1,317 @@
-## Autorizador de conta
+# 🏦 Authorizer - Sistema de Autorização de Transações
 
-### Introdução
+Sistema de autorização de transações financeiras desenvolvido em **Java 21** seguindo **Clean Architecture** e **Rich Domain Model**.
 
-Olá, meu nome é Anderson e a minha proposta é criar uma autorizador de compra seguindo modelo do documento que eu recebi.
-Dividi este documento em 4 sessões para explicar quais as tecnologias utilizadas, design e arquitetura do projeto e como executa-lo. 
+## 📋 Índice
 
-### Design e arquitetura do projeto
+- [Sobre o Projeto](#sobre-o-projeto)
+- [Arquitetura](#arquitetura)
+- [Tecnologias](#tecnologias)
+- [Estrutura do Projeto](#estrutura-do-projeto)
+- [Como Executar](#como-executar)
+- [Exemplos de Uso](#exemplos-de-uso)
+- [Melhorias Implementadas](#melhorias-implementadas)
+- [Padrões de Design](#padrões-de-design)
 
-Para este projeto utilizei o modelo em camadas, podendo evolui-la para um modelo de microserviços (Rest ou Fila) ou até um modelo porta e adaptadores.
+## 🎯 Sobre o Projeto
 
-Organizei as camadas em 3 diretórios
+Este projeto implementa um sistema de autorização de transações financeiras que:
 
-- Application: responsavel pela manipulação dos dados de entrada e saída;
-- Domain: responsavel pelo componentes com as regras de negócio.
-- Infrastructure: responsavel pelos componentes de acesso ao banco de dados ou filas.
+- ✅ Cria contas com limite disponível
+- ✅ Autoriza transações respeitando regras de negócio
+- ✅ Valida múltiplas violações simultaneamente
+- ✅ Processa operações de forma paralela (opcional)
+- ✅ Mantém thread-safety em operações concorrentes
 
-Para integração entre as camadas pensei em alguns designs usados no mundo Java, como inversão de controle, fabricas para crição de objetos, estratégia para casos aplicar comportamentos diferentes para ações como criação de conta ou autorizar tranção.
+### Regras de Negócio
 
-Meu pensamento sempre foi construir um código flexivel a mudanças e que não dependence de outras camadas para realizar os testes.
+O sistema valida as seguintes regras ao autorizar uma transação:
 
-Princípios como SOLID, DRY e KISS foram os meus guias para pensar na criação dessa solução.
+1. **Cartão Ativo**: Verifica se o cartão está ativo
+2. **Limite Suficiente**: Verifica se há limite disponível
+3. **Alta Frequência**: Detecta mais de 2 transações em intervalo de 2 minutos
+4. **Transação Duplicada**: Detecta transações idênticas (mesmo merchant e valor) em menos de 2 minutos
 
-### Tecnologias
+## 🏗️ Arquitetura
 
-- Linguagem Java - JDK v.11;
-- Maven para gerenciar dependências;
-- Docker (usar os comandos para não depender da instação na máquina).
+O projeto segue **Clean Architecture** com separação clara de responsabilidades:
 
-### Dependências
-
-Para este projeto use duas bibliotecas importantes para esta solução:
-
-- Gson: uma bibliote que realiza conversão de um json para um objet e o inverso também;
-- Junit 5: uma bibliote para construir teste de unidade.
-
-### Como executar os testes e realizar o build
-
-Acessar a pasta do Aplicativo: 
-
-```shell script
-cd authorizer
+```
+┌─────────────────────────────────────────┐
+│      Presentation Layer                 │
+│  (ConsoleApp, ApplicationConfig)       │
+└─────────────────────────────────────────┘
+                    ↓
+┌─────────────────────────────────────────┐
+│      Application Layer                  │
+│  (Use Cases, Handlers, DTOs, Mappers) │
+└─────────────────────────────────────────┘
+                    ↓
+┌─────────────────────────────────────────┐
+│        Domain Layer                     │
+│  (Entities, Value Objects, Validators) │
+└─────────────────────────────────────────┘
+                    ↓
+┌─────────────────────────────────────────┐
+│    Infrastructure Layer                │
+│  (Repositories, Persistence)          │
+└─────────────────────────────────────────┘
 ```
 
-Para executar os testes digite o comando abaixo:
+### Camadas
 
-```shell script
- docker run --rm -v $PWD:/app -w /app maven:3.6.3-jdk-11 mvn clean test 
+- **Domain**: Lógica de negócio pura, entidades ricas, value objects
+- **Application**: Casos de uso, handlers, DTOs, mappers
+- **Infrastructure**: Implementações técnicas (repositórios, persistência)
+- **Presentation**: Interface com usuário, configuração
+
+## 🛠️ Tecnologias
+
+- **Java 21** - Linguagem de programação
+- **Maven** - Gerenciamento de dependências e build
+- **Gson** - Serialização/deserialização JSON
+- **JUnit 5** - Testes unitários
+- **Docker** - Execução em container (opcional)
+
+### Recursos Java 21 Utilizados
+
+- ✅ **Records** - Para DTOs e value objects imutáveis
+- ✅ **Sealed Classes/Interfaces** - Para hierarquias controladas
+- ✅ **Virtual Threads** - Para paralelismo eficiente
+- ✅ **Pattern Matching** - Para validações e mapeamentos
+- ✅ **java.time** - API moderna para manipulação de datas
+
+## 📁 Estrutura do Projeto
+
+```
+src/main/java/br/com/nb/authorizer/
+├── domain/                          # Camada de Domínio
+│   ├── Account.java                # Entidade rica de conta
+│   ├── Transaction.java            # Entidade de transação
+│   ├── valueobjects/               # Value Objects
+│   │   ├── Money.java
+│   │   └── Merchant.java
+│   ├── validator/                  # Validadores (Strategy)
+│   │   ├── TransactionValidator.java
+│   │   ├── CardNotActiveValidator.java
+│   │   ├── InsufficientLimitValidator.java
+│   │   ├── HighFrequencySmallIntervalValidator.java
+│   │   ├── DoubledTransactionValidator.java
+│   │   └── TransactionValidationChain.java
+│   ├── violation/                  # Violações (Records)
+│   │   ├── Violation.java
+│   │   ├── CardNotActiveViolation.java
+│   │   ├── InsufficientLimitViolation.java
+│   │   ├── HighFrequencySmallIntervalViolation.java
+│   │   ├── DoubledTransactionViolation.java
+│   │   └── AccountAlreadyInitializedViolation.java
+│   ├── exception/                  # Exceções de domínio
+│   │   ├── DomainException.java
+│   │   ├── AccountNotFoundException.java
+│   │   └── AccountAlreadyInitializedException.java
+│   └── repository/                 # Interfaces de repositório
+│       └── AccountRepository.java
+├── application/                     # Camada de Aplicação
+│   ├── usecase/                    # Casos de uso
+│   │   ├── CreateAccountUseCase.java
+│   │   └── AuthorizeTransactionUseCase.java
+│   ├── handler/                   # Handlers de operações
+│   │   ├── OperationHandler.java
+│   │   ├── CreateAccountHandler.java
+│   │   ├── AuthorizeTransactionHandler.java
+│   │   └── OperationHandlerFactory.java
+│   ├── dto/                        # Data Transfer Objects
+│   │   ├── CreateAccountRequest.java
+│   │   ├── AuthorizeTransactionRequest.java
+│   │   └── AccountResponse.java
+│   ├── mapper/                     # Mappers DTO ↔ Domain
+│   │   └── AccountMapper.java
+│   ├── schema/                     # Schemas de validação
+│   │   ├── OperationSchema.java
+│   │   ├── AccountSchema.java
+│   │   └── TransactionSchema.java
+│   ├── wrapper/                    # Wrappers utilitários
+│   │   └── JsonMapper.java
+│   ├── OperationType.java
+│   └── OperationsExecutor.java
+├── infrastructure/                  # Camada de Infraestrutura
+│   └── persistence/
+│       └── InMemoryAccountRepository.java
+├── ApplicationConfig.java          # Configuração e DI
+└── ConsoleApp.java                 # Aplicação principal
 ```
 
-Para realizar o build do projeto:
+## 🚀 Como Executar
 
-```shell script
- docker run --rm -v $PWD:/app -w /app maven:3.6.3-jdk-11 mvn clean package 
+### Pré-requisitos
+
+- **Java 21** ou superior
+- **Maven 3.8+** (ou Docker)
+
+### Opção 1: Execução Local
+
+#### Compilar o projeto
+
+```bash
+mvn clean compile
 ```
 
-***Observação***: Infelizmente e até pelo tempo não consegui fazer uma forma que antes da execução do testes ou relizar o buil não fique realizando o download das dependências do maven.
+#### Executar testes
 
-Para realizar o build do projeto:
-
-```shell script
- docker run --rm -v $PWD:/app -w /app openjdk:11 java -jar ./target/authorizer-1.0-SNAPSHOT.jar ./operations 
+```bash
+mvn clean test
 ```
 
-***Observação***: Para esta versão é importante incluir o arquivo com jsons na raiz do projeto antes de realizar o fluxo, pode incluir várias e execuntando o comando mudando somente o nome do arquivo.
+#### Gerar JAR
+
+```bash
+mvn clean package
+```
+
+#### Executar aplicação
+
+```bash
+java -jar target/authorizer-1.0-SNAPSHOT.jar arquivo-operacoes.txt
+```
+
+### Opção 2: Execução com Docker
+
+#### Executar testes
+
+```bash
+docker run --rm -v $PWD:/app -w /app maven:3.9-eclipse-temurin-21 mvn clean test
+```
+
+#### Gerar JAR
+
+```bash
+docker run --rm -v $PWD:/app -w /app maven:3.9-eclipse-temurin-21 mvn clean package
+```
+
+#### Executar aplicação
+
+```bash
+docker run --rm -v $PWD:/app -w /app eclipse-temurin:21-jre java -jar /app/target/authorizer-1.0-SNAPSHOT.jar /app/arquivo-operacoes.txt
+```
+
+## 📝 Exemplos de Uso
+
+### Formato de Entrada
+
+Crie um arquivo de texto com uma operação por linha (JSON):
+
+**exemplo-operacoes.txt:**
+```json
+{ "account": { "activeCard": true, "availableLimit": 100 } }
+{ "account": { "activeCard": true, "availableLimit": 350 } }
+{ "transaction": { "merchant": "Burger King", "amount": 20, "time": "2019-02-13T10:00:00.000Z" } }
+{ "transaction": { "merchant": "Habbib's", "amount": 90, "time": "2019-02-13T11:00:00.000Z" } }
+```
+
+### Executar
+
+```bash
+java -jar target/authorizer-1.0-SNAPSHOT.jar exemplo-operacoes.txt
+```
+
+### Formato de Saída
+
+Cada linha de entrada produz uma linha de saída (JSON):
+
+```json
+{"account":{"activeCard":true,"availableLimit":100},"violations":[]}
+{"account":{"activeCard":true,"availableLimit":100},"violations":["account-already-initialized"]}
+{"account":{"activeCard":true,"availableLimit":80},"violations":[]}
+{"account":{"activeCard":true,"availableLimit":80},"violations":["insufficient-limit"]}
+```
+
+### Tipos de Violações
+
+- `account-already-initialized` - Tentativa de criar conta quando já existe uma
+- `card-not-active` - Cartão não está ativo
+- `insufficient-limit` - Limite insuficiente para a transação
+- `high-frequency-small-interval` - Mais de 2 transações em intervalo de 2 minutos
+- `doubled-transaction` - Transação duplicada (mesmo merchant e valor) em menos de 2 minutos
+
+## ✨ Melhorias Implementadas
+
+### Bugs Corrigidos
+
+1. ✅ **Violações Múltiplas**: Agora retorna TODAS as violações encontradas (não apenas a primeira)
+2. ✅ **Cálculo de Limite**: Corrigido cálculo incorreto que recalculava todas as transações
+3. ✅ **Método save()**: Corrigido para retornar o elemento salvo corretamente
+4. ✅ **API de Datas**: Migrado de `java.util.Date` para `java.time.Instant`
+
+### Melhorias Arquiteturais
+
+1. ✅ **Clean Architecture**: Separação clara de responsabilidades em camadas
+2. ✅ **Rich Domain Model**: Lógica de negócio encapsulada nas entidades
+3. ✅ **Imutabilidade**: Value objects e entidades imutáveis onde possível
+4. ✅ **Thread-Safety**: Repositório thread-safe usando `AtomicReference`
+5. ✅ **Inversão de Dependências**: Domain não depende de outras camadas
+6. ✅ **Testabilidade**: Dependências injetadas facilitam testes
+
+### Recursos Modernos
+
+1. ✅ **Java 21**: Migração completa do Java 11
+2. ✅ **Records**: Para DTOs e value objects
+3. ✅ **Sealed Classes**: Para hierarquias controladas
+4. ✅ **Virtual Threads**: Paralelismo eficiente
+5. ✅ **Pattern Matching**: Validações mais elegantes
+
+## 🎨 Padrões de Design
+
+O projeto utiliza os seguintes padrões:
+
+1. **Strategy Pattern** - Validadores de transação
+2. **Chain of Responsibility** - Cadeia de validações
+3. **Factory Pattern** - Criação de handlers
+4. **Repository Pattern** - Abstração de persistência
+5. **Use Case Pattern** - Casos de uso isolados
+6. **Value Object Pattern** - Objetos de valor imutáveis
+7. **Dependency Injection** - Injeção via construtores
+
+## 📚 Documentação Adicional
+
+- [Análise e Melhorias](./ANALISE_E_MELHORIAS.md) - Análise detalhada dos problemas encontrados
+- [Refatoração Completa](./REFATORACAO_COMPLETA.md) - Documentação técnica da refatoração
+
+## 🧪 Testes
+
+Execute os testes com:
+
+```bash
+mvn clean test
+```
+
+Os testes cobrem:
+- Criação de contas
+- Autorização de transações
+- Validação de violações
+- Cálculo de limites
+- Detecção de fraudes
+
+## 📄 Licença
+
+Este projeto foi desenvolvido como teste técnico.
+
+## 👤 Autor
+
+**Anderson Silva**
+
+---
+
+## 🔄 Histórico de Versões
+
+### v2.0.0 (Refatoração Completa)
+- Migração para Java 21
+- Implementação de Clean Architecture
+- Rich Domain Model
+- Correção de todos os bugs críticos
+- Adição de paralelismo
+- Melhorias de arquitetura e design
+
+### v1.0.0 (Versão Original)
+- Implementação inicial em Java 11
+- Arquitetura em camadas básica
+- Funcionalidades principais implementadas
