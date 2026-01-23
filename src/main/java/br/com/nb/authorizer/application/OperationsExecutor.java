@@ -5,6 +5,8 @@ import br.com.nb.authorizer.infrastructure.logging.LoggerFactory;
 import br.com.nb.authorizer.infrastructure.metrics.PerformanceMetrics;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,24 +34,15 @@ public final class OperationsExecutor {
             OperationHandlerFactory operationHandlerFactory,
             ExecutorService executorService,
             PerformanceMetrics metrics) {
-        if (operationHandlerFactory == null) {
-            throw new IllegalArgumentException("OperationHandlerFactory cannot be null");
-        }
-        if (executorService == null) {
-            throw new IllegalArgumentException("ExecutorService cannot be null");
-        }
-        if (metrics == null) {
-            throw new IllegalArgumentException("PerformanceMetrics cannot be null");
-        }
-        this.operationHandlerFactory = operationHandlerFactory;
-        this.executorService = executorService;
-        this.metrics = metrics;
+        this.operationHandlerFactory = Objects.requireNonNull(operationHandlerFactory, "OperationHandlerFactory cannot be null");
+        this.executorService = Objects.requireNonNull(executorService, "ExecutorService cannot be null");
+        this.metrics = Objects.requireNonNull(metrics, "PerformanceMetrics cannot be null");
     }
 
-    public String executeSingle(String operation) {
+    public Optional<String> executeSingle(String operation) {
         if (operation == null || operation.trim().isEmpty()) {
             logger.fine("Empty operation received");
-            return null;
+            return Optional.empty();
         }
 
         try {
@@ -57,7 +50,8 @@ public final class OperationsExecutor {
             var handler = operationHandlerFactory.getHandler(operationType)
                 .orElseThrow(() -> new IllegalArgumentException("No handler for operation type: " + operationType));
             
-            return handler.execute(operation);
+            String result = handler.execute(operation);
+            return Optional.ofNullable(result);
         } catch (Exception e) {
             logger.severe(() -> String.format("Error executing operation: %s - %s", operation, e.getMessage()));
             throw new RuntimeException("Error executing operation: " + operation, e);
@@ -65,7 +59,8 @@ public final class OperationsExecutor {
     }
 
     public List<String> execute(List<String> operations) {
-        if (operations == null || operations.isEmpty()) {
+        Objects.requireNonNull(operations, "Operations list cannot be null");
+        if (operations.isEmpty()) {
             logger.fine("No operations to execute");
             return List.of();
         }
@@ -97,7 +92,8 @@ public final class OperationsExecutor {
     }
 
     public List<String> executeParallel(List<String> operations) {
-        if (operations == null || operations.isEmpty()) {
+        Objects.requireNonNull(operations, "Operations list cannot be null");
+        if (operations.isEmpty()) {
             logger.fine("No operations to execute in parallel");
             return List.of();
         }

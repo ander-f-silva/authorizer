@@ -5,6 +5,8 @@ import br.com.nb.authorizer.infrastructure.logging.LoggerFactory;
 
 import java.io.FileNotFoundException;
 import java.io.FileReader;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Scanner;
 import java.util.logging.Logger;
 
@@ -66,6 +68,8 @@ public final class ConsoleApp {
     }
 
     private static void processFromStdin(OperationsExecutor executor) {
+        Objects.requireNonNull(executor, "OperationsExecutor cannot be null");
+        
         try (Scanner scanner = new Scanner(System.in)) {
             int lineNumber = 0;
             
@@ -81,11 +85,9 @@ public final class ConsoleApp {
                     logger.fine(() -> String.format("Processing line %d: %s", currentLineNumber, 
                         line.length() > 50 ? line.substring(0, 50) + "..." : line));
                     
-                    String result = executor.executeSingle(line);
+                    Optional<String> result = executor.executeSingle(line);
                     
-                    if (result != null) {
-                        System.out.println(result);
-                    }
+                    result.ifPresent(System.out::println);
                     
                 } catch (Exception e) {
                     final String errorLine = line;
@@ -102,6 +104,9 @@ public final class ConsoleApp {
     }
 
     private static void processFromFile(String filePath, OperationsExecutor executor) throws FileNotFoundException {
+        Objects.requireNonNull(filePath, "File path cannot be null");
+        Objects.requireNonNull(executor, "OperationsExecutor cannot be null");
+        
         try (Scanner scanner = new Scanner(new FileReader(filePath))) {
             int lineNumber = 0;
             
@@ -117,11 +122,9 @@ public final class ConsoleApp {
                     logger.fine(() -> String.format("Processing line %d: %s", currentLineNumber, 
                         line.length() > 50 ? line.substring(0, 50) + "..." : line));
                     
-                    String result = executor.executeSingle(line);
+                    Optional<String> result = executor.executeSingle(line);
                     
-                    if (result != null) {
-                        System.out.println(result);
-                    }
+                    result.ifPresent(System.out::println);
                     
                 } catch (Exception e) {
                     final String errorLine = line;

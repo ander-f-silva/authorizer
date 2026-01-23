@@ -7,6 +7,7 @@ import br.com.nb.authorizer.domain.validator.TransactionValidationChain;
 
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 public final class OperationHandlerFactory {
@@ -15,6 +16,8 @@ public final class OperationHandlerFactory {
     public OperationHandlerFactory(
             AccountRepository accountRepository,
             TransactionValidationChain validationChain) {
+        Objects.requireNonNull(accountRepository, "AccountRepository cannot be null");
+        Objects.requireNonNull(validationChain, "TransactionValidationChain cannot be null");
         this.handlers = new EnumMap<>(OperationType.class);
         initializeHandlers(accountRepository, validationChain);
     }
@@ -39,6 +42,7 @@ public final class OperationHandlerFactory {
     }
 
     public Optional<OperationHandler> getHandler(OperationType operationType) {
+        Objects.requireNonNull(operationType, "OperationType cannot be null");
         return Optional.ofNullable(handlers.get(operationType));
     }
 }

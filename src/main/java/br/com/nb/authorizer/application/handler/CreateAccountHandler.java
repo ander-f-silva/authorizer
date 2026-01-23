@@ -11,6 +11,7 @@ import br.com.nb.authorizer.domain.repository.AccountRepository;
 import br.com.nb.authorizer.domain.valueobjects.Money;
 
 import java.util.List;
+import java.util.Objects;
 
 public final class CreateAccountHandler implements OperationHandler {
     private final AccountRepository accountRepository;
@@ -21,17 +22,18 @@ public final class CreateAccountHandler implements OperationHandler {
             AccountRepository accountRepository,
             JsonMapper<CreateAccountRequest> requestMapper,
             JsonMapper<AccountResponse> responseMapper) {
-        if (accountRepository == null) {
-            throw new IllegalArgumentException("AccountRepository cannot be null");
-        }
-        this.accountRepository = accountRepository;
-        this.requestMapper = requestMapper;
-        this.responseMapper = responseMapper;
+        this.accountRepository = Objects.requireNonNull(accountRepository, "AccountRepository cannot be null");
+        this.requestMapper = Objects.requireNonNull(requestMapper, "RequestMapper cannot be null");
+        this.responseMapper = Objects.requireNonNull(responseMapper, "ResponseMapper cannot be null");
     }
 
     @Override
     public String execute(String jsonOperation) {
+        Objects.requireNonNull(jsonOperation, "JSON operation cannot be null");
+        
         CreateAccountRequest request = requestMapper.mapFromJson(jsonOperation, CreateAccountRequest.class);
+        Objects.requireNonNull(request, "Request cannot be null");
+        Objects.requireNonNull(request.account(), "Account data cannot be null");
         
         try {
             if (accountRepository.exists()) {
@@ -47,7 +49,7 @@ public final class CreateAccountHandler implements OperationHandler {
             return responseMapper.mapToJson(response);
         } catch (AccountAlreadyInitializedException e) {
             Account existingAccount = accountRepository.find()
-                .orElseThrow(() -> new AccountNotFoundException());
+                .orElseThrow(AccountNotFoundException::new);
             
             AccountResponse response = AccountMapper.toResponse(
                 existingAccount,
