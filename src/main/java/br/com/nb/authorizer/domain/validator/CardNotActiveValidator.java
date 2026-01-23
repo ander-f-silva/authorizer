@@ -7,9 +7,6 @@ import br.com.nb.authorizer.domain.violation.Violation;
 
 import java.util.Optional;
 
-/**
- * Validator for card not active violation.
- */
 public final class CardNotActiveValidator implements TransactionValidator {
     @Override
     public Optional<Violation> validate(Account account, Transaction transaction) {

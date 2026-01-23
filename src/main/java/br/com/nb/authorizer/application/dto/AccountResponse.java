@@ -4,9 +4,6 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
 
-/**
- * DTO for account response.
- */
 public record AccountResponse(
     @SerializedName("account") AccountData account,
     @SerializedName("violations") List<String> violations

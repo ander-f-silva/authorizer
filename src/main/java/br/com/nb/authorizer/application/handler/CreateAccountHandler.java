@@ -3,27 +3,28 @@ package br.com.nb.authorizer.application.handler;
 import br.com.nb.authorizer.application.dto.AccountResponse;
 import br.com.nb.authorizer.application.dto.CreateAccountRequest;
 import br.com.nb.authorizer.application.mapper.AccountMapper;
-import br.com.nb.authorizer.application.usecase.CreateAccountUseCase;
 import br.com.nb.authorizer.application.wrapper.JsonMapper;
 import br.com.nb.authorizer.domain.Account;
 import br.com.nb.authorizer.domain.exception.AccountAlreadyInitializedException;
+import br.com.nb.authorizer.domain.exception.AccountNotFoundException;
+import br.com.nb.authorizer.domain.repository.AccountRepository;
 import br.com.nb.authorizer.domain.valueobjects.Money;
 
 import java.util.List;
 
-/**
- * Handler for account creation operations.
- */
 public final class CreateAccountHandler implements OperationHandler {
-    private final CreateAccountUseCase createAccountUseCase;
+    private final AccountRepository accountRepository;
     private final JsonMapper<CreateAccountRequest> requestMapper;
     private final JsonMapper<AccountResponse> responseMapper;
 
     public CreateAccountHandler(
-            CreateAccountUseCase createAccountUseCase,
+            AccountRepository accountRepository,
             JsonMapper<CreateAccountRequest> requestMapper,
             JsonMapper<AccountResponse> responseMapper) {
-        this.createAccountUseCase = createAccountUseCase;
+        if (accountRepository == null) {
+            throw new IllegalArgumentException("AccountRepository cannot be null");
+        }
+        this.accountRepository = accountRepository;
         this.requestMapper = requestMapper;
         this.responseMapper = responseMapper;
     }
@@ -33,15 +34,20 @@ public final class CreateAccountHandler implements OperationHandler {
         CreateAccountRequest request = requestMapper.mapFromJson(jsonOperation, CreateAccountRequest.class);
         
         try {
-            Account account = createAccountUseCase.execute(
+            if (accountRepository.exists()) {
+                throw new AccountAlreadyInitializedException();
+            }
+
+            Account account = Account.create(
                 request.account().activeCard(),
                 Money.of(request.account().availableLimit())
             );
-            AccountResponse response = AccountMapper.toResponse(account);
+            Account savedAccount = accountRepository.save(account);
+            AccountResponse response = AccountMapper.toResponse(savedAccount);
             return responseMapper.mapToJson(response);
         } catch (AccountAlreadyInitializedException e) {
-            // Return existing account with violation
-            Account existingAccount = createAccountUseCase.getExistingAccount();
+            Account existingAccount = accountRepository.find()
+                .orElseThrow(() -> new AccountNotFoundException());
             
             AccountResponse response = AccountMapper.toResponse(
                 existingAccount,

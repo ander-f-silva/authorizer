@@ -6,10 +6,6 @@ import br.com.nb.authorizer.domain.repository.AccountRepository;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
-/**
- * In-memory implementation of AccountRepository.
- * Thread-safe using AtomicReference for single account storage.
- */
 public final class InMemoryAccountRepository implements AccountRepository {
     private final AtomicReference<Account> accountRef = new AtomicReference<>();
 

@@ -170,28 +170,55 @@ mvn clean package
 
 #### Run application
 
+The application can read from **stdin** (recommended) or from a file:
+
+**Reading from stdin (recommended):**
+```bash
+# Redirecting file to stdin
+java -jar target/authorizer-1.0-SNAPSHOT.jar < operations-file.txt
+
+# Or using pipe
+cat operations-file.txt | java -jar target/authorizer-1.0-SNAPSHOT.jar
+```
+
+**Reading from file (backward compatibility):**
 ```bash
 java -jar target/authorizer-1.0-SNAPSHOT.jar operations-file.txt
 ```
 
+**Real-time Processing:**
+The application processes each line as it's read, printing results immediately to standard output (stdout). This enables efficient processing of large data volumes and real-time processing scenarios.
+
 ### Option 2: Docker Execution
 
-#### Run tests
+#### Build Docker image
+
+```bash
+docker build -t authorizer .
+```
+
+#### Run application with Dockerfile
+
+**Reading from stdin (recommended):**
+```bash
+cat operations-file.txt | docker run --rm -i authorizer
+```
+
+**Reading from file:**
+```bash
+docker run --rm -v $PWD:/data authorizer /data/operations-file.txt
+```
+
+#### Run tests with Docker (without Dockerfile)
 
 ```bash
 docker run --rm -v $PWD:/app -w /app maven:3.9-eclipse-temurin-21 mvn clean test
 ```
 
-#### Build JAR
+#### Build JAR with Docker (without Dockerfile)
 
 ```bash
 docker run --rm -v $PWD:/app -w /app maven:3.9-eclipse-temurin-21 mvn clean package
-```
-
-#### Run application
-
-```bash
-docker run --rm -v $PWD:/app -w /app eclipse-temurin:21-jre java -jar /app/target/authorizer-1.0-SNAPSHOT.jar /app/operations-file.txt
 ```
 
 ## 📝 Usage Examples
@@ -210,6 +237,12 @@ Create a text file with one operation per line (JSON):
 
 ### Execute
 
+**Reading from stdin (recommended):**
+```bash
+java -jar target/authorizer-1.0-SNAPSHOT.jar < example-operations.txt
+```
+
+**Or reading from file:**
 ```bash
 java -jar target/authorizer-1.0-SNAPSHOT.jar example-operations.txt
 ```

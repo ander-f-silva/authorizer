@@ -2,10 +2,6 @@ package br.com.nb.authorizer.domain.valueobjects;
 
 import java.util.Objects;
 
-/**
- * Value Object representing a merchant name.
- * Immutable and validates that merchant name is not blank.
- */
 public final class Merchant {
     private final String name;
 

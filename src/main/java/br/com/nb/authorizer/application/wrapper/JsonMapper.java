@@ -3,9 +3,6 @@ package br.com.nb.authorizer.application.wrapper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
-/**
- * JSON mapper utility using Gson.
- */
 public final class JsonMapper<T> {
   private static final String DATE_PATTERN_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'";
 

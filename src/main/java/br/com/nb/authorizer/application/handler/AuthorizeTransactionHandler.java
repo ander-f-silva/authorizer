@@ -3,23 +3,35 @@ package br.com.nb.authorizer.application.handler;
 import br.com.nb.authorizer.application.dto.AccountResponse;
 import br.com.nb.authorizer.application.dto.AuthorizeTransactionRequest;
 import br.com.nb.authorizer.application.mapper.AccountMapper;
-import br.com.nb.authorizer.application.usecase.AuthorizeTransactionUseCase;
 import br.com.nb.authorizer.application.wrapper.JsonMapper;
+import br.com.nb.authorizer.domain.Account;
+import br.com.nb.authorizer.domain.Transaction;
 import br.com.nb.authorizer.domain.exception.AccountNotFoundException;
+import br.com.nb.authorizer.domain.repository.AccountRepository;
+import br.com.nb.authorizer.domain.validator.TransactionValidationChain;
+import br.com.nb.authorizer.domain.violation.Violation;
 
-/**
- * Handler for transaction authorization operations.
- */
+import java.util.List;
+
 public final class AuthorizeTransactionHandler implements OperationHandler {
-    private final AuthorizeTransactionUseCase authorizeTransactionUseCase;
+    private final AccountRepository accountRepository;
+    private final TransactionValidationChain validationChain;
     private final JsonMapper<AuthorizeTransactionRequest> requestMapper;
     private final JsonMapper<AccountResponse> responseMapper;
 
     public AuthorizeTransactionHandler(
-            AuthorizeTransactionUseCase authorizeTransactionUseCase,
+            AccountRepository accountRepository,
+            TransactionValidationChain validationChain,
             JsonMapper<AuthorizeTransactionRequest> requestMapper,
             JsonMapper<AccountResponse> responseMapper) {
-        this.authorizeTransactionUseCase = authorizeTransactionUseCase;
+        if (accountRepository == null) {
+            throw new IllegalArgumentException("AccountRepository cannot be null");
+        }
+        if (validationChain == null) {
+            throw new IllegalArgumentException("TransactionValidationChain cannot be null");
+        }
+        this.accountRepository = accountRepository;
+        this.validationChain = validationChain;
         this.requestMapper = requestMapper;
         this.responseMapper = responseMapper;
     }
@@ -29,12 +41,25 @@ public final class AuthorizeTransactionHandler implements OperationHandler {
         AuthorizeTransactionRequest request = requestMapper.mapFromJson(jsonOperation, AuthorizeTransactionRequest.class);
         
         try {
-            var transaction = AccountMapper.toDomain(request);
-            var result = authorizeTransactionUseCase.execute(transaction);
-            AccountResponse response = AccountMapper.toResponse(result.account(), result.violations());
+            Transaction transaction = AccountMapper.toDomain(request);
+            
+            Account account = accountRepository.find()
+                .orElseThrow(AccountNotFoundException::new);
+
+            List<Violation> violations = validationChain.validateAll(account, transaction);
+
+            Account resultAccount;
+            if (violations.isEmpty()) {
+                Account updatedAccount = account.authorizeTransaction(transaction);
+                accountRepository.save(updatedAccount);
+                resultAccount = updatedAccount;
+            } else {
+                resultAccount = account;
+            }
+
+            AccountResponse response = AccountMapper.toResponse(resultAccount, violations);
             return responseMapper.mapToJson(response);
         } catch (AccountNotFoundException e) {
-            // Return error response - in real scenario might want to handle differently
             throw new IllegalStateException("Account not found", e);
         }
     }

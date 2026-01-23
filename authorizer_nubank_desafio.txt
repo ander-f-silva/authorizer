@@ -1,0 +1,65 @@
+O teste técnico "Authorizer" (Autorizador) é um desafio comum em processos seletivos de Engenharia de Software no Nubank, geralmente focado em desenvolver uma aplicação CLI (Command Line Interface) que processa operações financeiras em tempo real, lidas a partir de um arquivo de texto (.txt) ou entrada padrão (stdin).
+
+Aqui estão as principais características e orientações para esse teste:
+
+O Que é o Desafio (Authorizer)
+
+O objetivo é criar um autorizador de transações que receba uma lista de operações (criar conta ou autorizar transação) e retorne o estado final da conta.
+
+Entrada:
+Uma série de mensagens JSON (uma por linha) num arquivo .txt ou via STDIN.
+
+Regras de Negócio:
+
+Conta:
+Criar uma conta com um limite disponível.
+
+Transação:
+Autorizar transações baseado em:
+Conta deve existir.
+Limite disponível deve ser suficiente.
+Não exceder um número máximo de transações em um intervalo de tempo (ex: no máximo 3 transações em 2 minutos).
+
+Saída:
+O estado final da conta (saldo disponível e violações) após todas as operações.
+
+Estrutura dos Dados (Exemplo)
+
+As linhas no arquivo TXT geralmente seguem o formato JSON, alternando entre conta e transações:
+
+{"account": {"active-card": true, "available-limit": 100}}
+{"transaction": {"merchant": "Burger King", "amount": 20, "time": "2023-10-15T10:00:00.000Z"}}
+{"transaction": {"merchant": "Cinema", "amount": 50, "time": "2023-10-15T10:05:00.000Z"}}
+
+Dicas para o Teste Técnico
+
+Boas Práticas de Engenharia:
+O Nubank valoriza código limpo, modularizado e testável (SOLID).
+
+Processamento em Tempo Real:
+A aplicação deve processar os dados de entrada de forma eficiente.
+
+Testes Automatizados:
+Alta cobertura de testes unitários é fundamental.
+
+Docker:
+Geralmente pede-se que a solução seja executável via Docker para garantir consistência do ambiente.
+
+Linguagens:
+Comumente resolvido com Kotlin, Clojure, Java, Python, Go ou JavaScript/TypeScript.
+
+Estrutura da Solução Esperada
+
+Entrada:
+Leitura do arquivo stdin.
+
+Parser:
+Conversão da linha .txt para um objeto/struct da linguagem.
+
+Autorizador:
+Aplicação da lógica de negócios (regras de conta/transação).
+
+Saída:
+Impressão do estado final na stdout.
+
+Os resultados dos testes de autorização são frequentemente enviados de volta para a saída padrão, refletindo as transações aprovadas ou rejeitadas (ex: insufficient-limit, high-frequency-small-interval).

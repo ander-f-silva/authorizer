@@ -7,9 +7,6 @@ import br.com.nb.authorizer.domain.violation.Violation;
 
 import java.util.Optional;
 
-/**
- * Validator for high frequency small interval violation.
- */
 public final class HighFrequencySmallIntervalValidator implements TransactionValidator {
     @Override
     public Optional<Violation> validate(Account account, Transaction transaction) {

@@ -2,10 +2,6 @@ package br.com.nb.authorizer.domain.valueobjects;
 
 import java.util.Objects;
 
-/**
- * Value Object representing monetary amount.
- * Immutable and validates that amount is non-negative.
- */
 public final class Money {
     private final long amount;
 

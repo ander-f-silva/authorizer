@@ -6,10 +6,6 @@ import br.com.nb.authorizer.domain.valueobjects.Money;
 import java.time.Instant;
 import java.util.Objects;
 
-/**
- * Domain entity representing a transaction.
- * Immutable value object for transaction data.
- */
 public final class Transaction {
     private final Merchant merchant;
     private final Money amount;
@@ -46,9 +42,7 @@ public final class Transaction {
         return time;
     }
 
-    /**
-     * Checks if this transaction is similar to another (same merchant and amount).
-     */
+    
     public boolean isSimilarTo(Transaction other) {
         return this.merchant.equals(other.merchant) && this.amount.equals(other.amount);
     }

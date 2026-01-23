@@ -7,9 +7,6 @@ import br.com.nb.authorizer.domain.violation.Violation;
 
 import java.util.Optional;
 
-/**
- * Validator for doubled transaction violation.
- */
 public final class DoubledTransactionValidator implements TransactionValidator {
     @Override
     public Optional<Violation> validate(Account account, Transaction transaction) {

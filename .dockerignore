@@ -1,0 +1,6 @@
+target/
+.git/
+.gitignore
+*.md
+example-operations
+authorizer_nubank_desafio.txt
